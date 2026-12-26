@@ -1,12 +1,43 @@
-# FrpDesk 0.2.2
+# FrpDesk
 
-macOS 13+ 的 frpc 0.38.0 客户端。SwiftUI / AppKit，支持 Intel 和 Apple Silicon。
+在 Mac 上管理 FRP 端口映射。导入已有的 `frpc.ini`，或用表单创建 TCP、UDP、HTTP 和 HTTPS 映射。连接后可以在菜单栏查看状态、复制访问地址。
 
-参见 [规则速查](FRP-0.38.0.md)。
+**[下载 FrpDesk v0.2.2 · macOS 通用安装包](https://github.com/onlyliujiangtao/FrpDesk/releases/download/v0.2.2/FrpDesk-0.2.2.dmg)**　·　[版本说明与 SHA-256 校验文件](https://github.com/onlyliujiangtao/FrpDesk/releases/tag/v0.2.2)　·　[规则速查](FRP-0.38.0.md)
 
-## 使用
+支持 macOS 13 及以上系统，适用于 Intel 和 Apple Silicon。当前内置 **frpc 0.38.0**，需要已有的 frps 服务端。多版本切换计划在二期支持。
 
-打开 dist/FrpDesk.app 或将 DMG 中的应用拖到「应用程序」。请只运行其中一份。当前使用本地临时签名，未做 Developer ID 签名或 Apple 公证。更新后钥匙串可能重新请求授权。
+## 界面预览
+
+截图使用虚构的节点和映射展示操作流程。
+
+### 查找和管理映射
+
+按名称、端口或路径搜索，按注册状态筛选。选择多条映射可一次启停，减少重复重连。
+
+![浅色模式下的映射列表和状态筛选](docs/images/home.png)
+
+### 检查请求转发路径
+
+点击映射行查看外部地址和本地服务。下图中，开启前缀移除后，访问 `/docs/items?id=1` 时，本地服务收到 `/items?id=1`。
+
+![映射详情与 HTTP 路径转换示例](docs/images/detail.png)
+
+### 预览 INI 导入结果
+
+保存前可逐条选择映射，跳过冲突项。需要保留插件或引用文件时，可选择关联原生 INI。
+
+<img src="docs/images/import.png" width="700" alt="导入配置前检查映射名称、本地服务和外部地址">
+
+<details>
+<summary>查看深色模式</summary>
+
+![深色模式下的映射列表](docs/images/dark.png)
+
+</details>
+
+## 安装和使用
+
+打开下载的 DMG，将 FrpDesk 拖入「应用程序」。更新时先退出旧版，避免多个实例同时连接。当前使用本地临时签名，未做 Developer ID 签名或 Apple 公证。更新后钥匙串可能重新请求授权。
 
 1. 点击侧栏加号，填写已有 frps 的主机名、端口、Token 和 TLS。或导入基本 frpc.ini。
 2. 新建映射，填写本地监听地址和端口。TCP、UDP 配远程端口，HTTP、HTTPS 配单个域名。域名解析及虚拟主机端口由服务器管理员配置。
@@ -14,7 +45,7 @@ macOS 13+ 的 frpc 0.38.0 客户端。SwiftUI / AppKit，支持 Intel 和 Apple 
 4. 点击「连接」。已注册表示 frps 接受该映射，外部可达性还取决于防火墙、域名解析及本地服务。检测本地端口只建立 TCP 连接，跳过 UDP。点击映射行打开右侧详情，悬停后点击复制图标或在菜单栏「端口映射」子菜单选择映射即可复制地址。
 5. 在设置中按需打开登录自启、启动时自动连接及仅显示菜单栏图标。若系统要求批准，请在「系统设置 → 通用 → 登录项」确认。登录前不运行。关闭窗口时默认询问是否留在菜单栏，可在设置中关闭询问。退出应用会停止 frpc。
 
-## 0.2.0 界面更新
+## 常用操作
 
 - ⌘F 可搜索映射名称、路径、协议和端口。搜索框旁的批量管理支持全选当前筛选结果，确认后一次性更新。
 - 映射详情可查看转发示例、复制地址、检查端口及打开关联日志。测试服务器连接只检查 TCP 端口，正式连接时才校验认证。
@@ -22,7 +53,7 @@ macOS 13+ 的 frpc 0.38.0 客户端。SwiftUI / AppKit，支持 Intel 和 Apple 
 - 运行日志支持暂停、级别筛选、详情和导出。导出会遮盖 IPv4 地址和已识别的凭证字段，分享前仍请检查域名、路径和业务标识。
 - 设置分为启动与后台、外观与配置。更新后请检查登录项是否仍指向正确的应用副本。建议先退出旧版，再从固定目录启动新版。
 
-## 边界
+## 使用限制与数据存储
 
 - 一次连接一台服务器。切换会断开原连接，修改启用状态或保存当前配置将重启 frpc。进程退出后可每 5 秒重试，已建立连接的重连由 frpc 处理。日志仅在内存保留最近 600 行。
 - 表单模式支持 UTF-8 INI，common 字段为 server_addr、server_port、token、tls_enable。映射支持 type、local_ip、local_port、remote_port、custom_domains、locations、strip_prefix。仅主机名、IPv4 和固定端口。高级配置可关联原生文件。外部 INI 原件可能包含明文 Token，请妥善保管。
