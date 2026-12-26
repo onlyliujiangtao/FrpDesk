@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 struct LogLine: Identifiable {
     let id:Int
@@ -17,13 +18,25 @@ struct LogLine: Identifiable {
     }
 }
 struct LogView:View {
-    @ObservedObject var e:Engine
+    let e:Engine
     @Binding var query:String
     @State var filter = 0
-    @State var paused:[String]?
+    @State var paused = false
+    @State var lines = [LogLine]()
     @State var selected:LogLine?
+    private func refresh() {
+        if e.logs.isEmpty { paused = false; lines = []; return }
+        guard !paused else { return }
+        let first = e.logSequence - e.logs.count + 1
+        let next = max(first,(lines.last?.id ?? 0) + 1)
+        if next > e.logSequence { return }
+        lines.removeAll { $0.id < first }
+        for id in next...e.logSequence {
+            lines.append(LogLine(e.logs[id-first],index:id))
+        }
+    }
     var entries:[LogLine] {
-        (paused ?? e.logs).enumerated().reversed().map { LogLine($0.element,index:$0.offset) }.filter{
+        lines.reversed().filter {
             (filter == 0 || $0.level == (filter == 1 ? "WARN":"ERROR")) && (query.isEmpty || $0.safe.localizedCaseInsensitiveContains(query))
         }
     }
@@ -33,7 +46,7 @@ struct LogView:View {
                 Segments(["全部","警告","错误"],$filter)
                 Spacer()
                 SearchBox(text:$query,hint:"搜索日志")
-                Button {paused = paused == nil ? e.logs : nil} label:{ Label(paused == nil ? "暂停滚动":"继续滚动",systemImage:paused == nil ? "pause":"play") }
+                Button {paused.toggle(); if !paused {refresh()}} label:{ Label(!paused ? "暂停滚动":"继续滚动",systemImage:!paused ? "pause":"play") }
             }.padding(.top,26).padding(.bottom,16)
             HStack(spacing:0) {
                 Text("时间").frame(width:95,alignment:.leading);Text("级别").frame(width:73,alignment:.leading)
@@ -57,8 +70,14 @@ struct LogView:View {
                 }
             }
             Hairline()
-            HStack {DotStatus(paused == nil ? "实时更新" : "已暂停",paused == nil ? .positive : .muted);Spacer();Text("仅保留最近 600 行 · 已隐藏 IP 和敏感字段").font(.system(size:12)).foregroundColor(.muted)}.frame(height:54)
-        }.padding(.horizontal,29).onChange(of:e.logs.isEmpty){if $0 {paused = nil}}
+            HStack {DotStatus(!paused ? "实时更新" : "已暂停",!paused ? .positive : .muted);Spacer();Text("仅保留最近 600 行 · 已隐藏 IP 和敏感字段").font(.system(size:12)).foregroundColor(.muted)}.frame(height:54)
+        }.padding(.horizontal,29).onAppear {refresh()}
+        .onReceive(e.logChanges.filter { e.logs.isEmpty }) {
+            paused = false
+            selected = nil
+            lines = []
+        }
+        .onReceive(e.logChanges.throttle(for:.milliseconds(250),scheduler:RunLoop.main,latest:true)) { refresh() }
         .sheet(item:$selected){line in
             VStack(alignment:.leading,spacing:0) {
                 SheetTitle("日志详情")

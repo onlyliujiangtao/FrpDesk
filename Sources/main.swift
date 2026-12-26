@@ -6,25 +6,14 @@ import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     let engine = Engine()
-    var window: NSWindow!
+    var window: NSWindow?
+    private var lastFrame: NSRect?
     let status = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
     var subscriptions = Set<AnyCancellable>()
     let defaults = UserDefaults.standard
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults:["background":true,"retry":true,"askClose":true])
         applyTheme(defaults.string(forKey:"theme") ?? "light")
-        window = NSWindow(contentViewController:NSHostingController(rootView:Desk(e:engine)))
-        window.title = "FrpDesk"; window.titleVisibility = .hidden
-        window.styleMask.formUnion([.resizable,.fullSizeContentView,.closable,.miniaturizable])
-        window.titlebarAppearsTransparent = true
-        window.titlebarSeparatorStyle = .none
-        window.isMovableByWindowBackground = true
-        window.setContentSize(NSSize(width:1168,height:714)); window.center()
-        if let frame = NSScreen.main?.visibleFrame {
-            window.setContentSize(NSSize(width:min(1168,frame.width-28),height:min(714,frame.height-24)))
-            window.center()
-        }
-        window.isReleasedWhenClosed = false; window.delegate = self
         let menu = NSMenu(); menu.delegate = self; status.menu = menu
         let bar = NSMenu()
         let app = NSMenu(); let edit = NSMenu()
@@ -124,7 +113,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if let value = sender.representedObject as? String {copyText(value)}
     }
     @objc func home(){engine.page = 0;show()}
-    @objc func show() { NSApp.setActivationPolicy(.regular); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true) }
+    private func makeWindow() -> NSWindow {
+        let window = NSWindow(contentViewController:NSHostingController(rootView:Desk(e:engine)))
+        window.title = "FrpDesk"; window.titleVisibility = .hidden
+        window.styleMask.formUnion([.resizable,.fullSizeContentView,.closable,.miniaturizable])
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        window.isMovableByWindowBackground = true
+        window.setContentSize(NSSize(width:1168,height:714)); window.center()
+        if let frame = NSScreen.main?.visibleFrame {
+            window.setContentSize(NSSize(width:min(1168,frame.width-28),height:min(714,frame.height-24)))
+            window.center()
+        }
+        window.isReleasedWhenClosed = false; window.delegate = self
+        if let frame = lastFrame, NSScreen.screens.contains(where: { $0.visibleFrame.contains(frame) }) {
+            window.setFrame(frame,display:false)
+        }
+        return window
+    }
+    @objc func show() {
+        NSApp.setActivationPolicy(.regular)
+        let current = window ?? makeWindow()
+        window = current
+        if current.isMiniaturized { current.deminiaturize(nil) }
+        current.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+    }
     @objc func settings() { engine.page = 2; show() }
     @objc func logs() { engine.page = 1; show() }
     @objc func toggle() { engine.wanted ? engine.stop() : engine.start() }
@@ -142,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             dialog.addButton(withTitle:"退出并断开")
             switch dialog.runModal() {
             case .alertThirdButtonReturn: break
-            case .alertSecondButtonReturn: window.orderOut(nil); NSApp.setActivationPolicy(.accessory); return .terminateCancel
+            case .alertSecondButtonReturn: window?.close(); return .terminateCancel
             default: return .terminateCancel
             }
         }
@@ -161,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let response = dialog.runModal()
             guard response != .alertSecondButtonReturn else {return false}
             if (response == .alertFirstButtonReturn) == defaults.bool(forKey:"background") {
-                sender.orderOut(nil); NSApp.setActivationPolicy(.accessory)
+                return true
             } else {exiting = true; quit()}
             return false
         }
@@ -169,9 +183,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         return true
     }
     func windowWillClose(_ notification: Notification) {
-        if !exiting { NSApp.setActivationPolicy(.accessory) }
+        guard let closing = notification.object as? NSWindow, closing === window else { return }
+        lastFrame = closing.frame
+        window = nil
+        closing.delegate = nil
+        if !exiting {
+            NSApp.setActivationPolicy(.accessory)
+            // Let AppKit finish closing before detaching the SwiftUI hierarchy.
+            DispatchQueue.main.async {
+                closing.contentViewController = nil
+                closing.contentView = nil
+                // Return unused allocator pages once the view graph has drained.
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.5) { [weak self] in
+                    guard let self, self.window == nil else {return}
+                    malloc_zone_pressure_relief(nil,0)
+                }
+            }
+        }
     }
-    func applicationShouldHandleReopen(_ sender: NSApplication,hasVisibleWindows flag: Bool) -> Bool { show(); return true }
+    func applicationShouldHandleReopen(_ sender: NSApplication,hasVisibleWindows flag: Bool) -> Bool { show(); return false }
     func applicationWillTerminate(_ notification: Notification) { engine.stop() }
 }
 let app = NSApplication.shared

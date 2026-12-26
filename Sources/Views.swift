@@ -101,7 +101,7 @@ struct Desk: View {
             } else if e.page == 2 { Segments(["启动与后台","外观与配置"],$tab) }
             else {
                 Button { exportLogs() } label:{Label("导出脱敏日志",systemImage:"square.and.arrow.down")}
-                IconButton(icon:"trash",help:"清空日志"){request = Request(title:"清空运行日志？",message:"仅清除内存中的记录，不影响映射和配置。",button:"清空",destructive:true){e.logs = []}}
+                IconButton(icon:"trash",help:"清空日志"){request = Request(title:"清空运行日志？",message:"仅清除内存中的记录，不影响映射和配置。",button:"清空",destructive:true){e.clearLogs()}}
             }
         }.padding(.horizontal,29).frame(height:67).overlay(alignment:.bottom){Hairline()}
     }

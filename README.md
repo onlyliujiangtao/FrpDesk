@@ -4,7 +4,7 @@
 
 在 Mac 上管理 FRP 端口映射。导入已有的 `frpc.ini`，或用表单创建 TCP、UDP、HTTP 和 HTTPS 映射。连接后可以在菜单栏查看状态、复制访问地址。
 
-**[下载 FrpDesk v0.2.2 · macOS 通用安装包](https://github.com/onlyliujiangtao/FrpDesk/releases/download/v0.2.2/FrpDesk-0.2.2.dmg)**　·　[版本说明与 SHA-256 校验文件](https://github.com/onlyliujiangtao/FrpDesk/releases/tag/v0.2.2)　·　[规则速查](FRP-0.38.0.md)
+**[下载 FrpDesk v0.2.3 · macOS 通用安装包](https://github.com/onlyliujiangtao/FrpDesk/releases/download/v0.2.3/FrpDesk-0.2.3.dmg)**　·　[版本说明与 SHA-256 校验文件](https://github.com/onlyliujiangtao/FrpDesk/releases/tag/v0.2.3)　·　[规则速查](FRP-0.38.0.md)
 
 支持 macOS 13 及以上系统，适用于 Intel 和 Apple Silicon。当前内置 **frpc 0.38.0**，需要已有的 frps 服务端。多版本切换计划在二期支持。
 
@@ -12,7 +12,7 @@
 
 ### 从菜单栏管理连接
 
-启用「关闭窗口后继续运行」后，关掉主窗口也能保持连接。点击 Mac 菜单栏的双箭头图标，即可查看当前服务器和连接状态。
+启用「关闭窗口后继续运行」后，关掉主窗口也能保持连接。点击 Mac 菜单栏的双箭头图标，即可查看当前服务器和连接状态。 已有服务器配置时，启用「仅显示菜单栏图标」可按需加载主窗口。关窗后会释放界面，保留最近 600 条日志，重新打开时会重置临时筛选条件。
 
 <img align="right" src="docs/images/menu-bar.png" width="180" alt="FrpDesk 菜单栏未连接状态，已隐藏服务器名称">
 

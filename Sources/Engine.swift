@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Network
 import ServiceManagement
 
@@ -16,7 +17,14 @@ final class Engine: ObservableObject {
     @Published var checked = Set<String>()
     @Published var checking = false
     @Published var loginApproval = false
-    @Published var logs = [String]()
+    // Only the log viewer subscribes. Appending a line must not rebuild the dashboard.
+    let logChanges = PassthroughSubject<Void,Never>()
+    private(set) var logSequence = 0
+    private(set) var logs = [String]()
+    func clearLogs() {
+        logs.removeAll()
+        logChanges.send()
+    }
     @Published var error = ""
     @Published var wanted = false
     @Published var login = SMAppService.mainApp.status == .enabled
@@ -70,8 +78,10 @@ final class Engine: ObservableObject {
         stop(); selected = id; prefs.set(id?.uuidString,forKey:"selected"); page = 0
     }
     func note(_ s: String) {
-        logs.append(s)
+        logSequence += 1
+        logs.append(s.utf8.count > 8192 ? String(decoding:s.utf8.prefix(8192),as:UTF8.self) + "…" : s)
         if logs.count > 600 { logs.removeFirst(logs.count-600) }
+        logChanges.send()
     }
     func stop() {
         wanted = false; retry?.cancel(); retry = nil
@@ -168,6 +178,7 @@ final class Engine: ObservableObject {
             state = "连接中断"; online = []
             if !prefs.bool(forKey:"retry"), let p = process, p.isRunning { p.terminate() }
         }
+        guard line.contains("start proxy") || line.contains("start error") else {return}
         for r in current?.rules ?? [] where line.contains("[\(r.name)]") {
             if line.contains("start proxy success") { online.insert(r.name); failed.remove(r.name) }
             if line.contains("start error") || line.contains("start proxy error") { failed.insert(r.name); online.remove(r.name) }
