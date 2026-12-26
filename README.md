@@ -1,5 +1,7 @@
 # FrpDesk
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 在 Mac 上管理 FRP 端口映射。导入已有的 `frpc.ini`，或用表单创建 TCP、UDP、HTTP 和 HTTPS 映射。连接后可以在菜单栏查看状态、复制访问地址。
 
 **[下载 FrpDesk v0.2.2 · macOS 通用安装包](https://github.com/onlyliujiangtao/FrpDesk/releases/download/v0.2.2/FrpDesk-0.2.2.dmg)**　·　[版本说明与 SHA-256 校验文件](https://github.com/onlyliujiangtao/FrpDesk/releases/tag/v0.2.2)　·　[规则速查](FRP-0.38.0.md)
@@ -80,3 +82,9 @@
 Vendor 下文件来自 https://github.com/fatedier/frp/releases/tag/v0.38.0 的 darwin_amd64 和 darwin_arm64 压缩包，保留原始 LICENSE。构建脚本用 lipo 合并两种架构。
 
 本机回环测试需同版本的本机架构 frps，执行 `./test.sh /path/to/frps`。测试自动分配本机临时端口，验证导入、冲突校验、TLS 登录、TCP 注册、HTTP 请求及断开。
+
+## 开源协议与致谢
+
+FrpDesk 采用 [Apache License 2.0](LICENSE) 授权。
+
+感谢 [frp](https://github.com/fatedier/frp) 项目及其贡献者。FrpDesk 内置的 frpc 来自官方发布的 [v0.38.0](https://github.com/fatedier/frp/releases/tag/v0.38.0)，其原始许可证保留在 [Vendor/LICENSE](Vendor/LICENSE)。

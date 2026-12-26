@@ -13,6 +13,7 @@ lipo -create .build/relay-{amd64,arm64} -output "$dir/MacOS/PathRelay"
 codesign --force --sign - "$dir/MacOS/PathRelay"
 lipo -create .build/FrpDesk-{x86_64,arm64} -output "$dir/MacOS/FrpDesk"
 lipo -create Vendor/frpc-{amd64,arm64} -output "$dir/MacOS/frpc"
+cp LICENSE "$dir/Resources/FrpDesk-LICENSE"
 cp Vendor/LICENSE "$dir/Resources/frp-LICENSE"
 cp Info.plist "$dir"
 if test -f Icon.icns; then cp Icon.icns "$dir/Resources"; fi
